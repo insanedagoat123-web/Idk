@@ -4,19 +4,16 @@ name: Build TabahiCord APK
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches:
+      - main
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
+      - name: Checkout Repository
         uses: actions/checkout@v4
-
-      - name: Locate Android project
-        run: |
-          find . -name settings.gradle -o -name settings.gradle.kts
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -29,10 +26,23 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build APK
+      - name: Find Android Project
+        id: project
         run: |
-          PROJECT_DIR=$(dirname "$(find . -name settings.gradle.kts -o -name settings.gradle | head -n 1)")
-          cd "$PROJECT_DIR"
+          FILE=$(find . -name settings.gradle.kts -o -name settings.gradle | head -n 1)
+
+          if [ -z "$FILE" ]; then
+            echo "ERROR: settings.gradle not found!"
+            exit 1
+          fi
+
+          DIR=$(dirname "$FILE")
+          echo "dir=$DIR" >> "$GITHUB_OUTPUT"
+          echo "Android project found: $DIR"
+
+      - name: Build TabahiCord APK
+        run: |
+          cd "${{ steps.project.outputs.dir }}"
           gradle assembleDebug
 
       - name: Upload APK
